@@ -8,6 +8,10 @@ and this project adheres to
 
 ## Unreleased
 
+### Added
+
+- Added the option to include a LinkedIn Insight Tag in the plugin settings
+
 ## [1.8.0] - 2026-11-25
 
 ### Added
