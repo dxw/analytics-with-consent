@@ -19,6 +19,8 @@ final class Options implements \Dxw\Iguana\Registerable
 		add_filter('acf/validate_value/name=gtm_marketing_cookies', [$this, 'validateTrimmedText'], 10, 4);
 		add_filter('acf/validate_value/name=civic_cookie_control_api_key', [$this, 'validateTrimmedText'], 10, 4);
 		add_filter('acf/validate_value/name=hotjar_id', [$this, 'validateTrimmedText'], 10, 4);
+		add_filter('acf/validate_value/name=linkedin_partner_id', [$this, 'validateTrimmedText'], 10, 4);
+		add_filter('acf/validate_value/name=linkedin_partner_id', [$this, 'validateDigitsOnly'], 10, 4);
 	}
 
 	/**
@@ -35,6 +37,27 @@ final class Options implements \Dxw\Iguana\Registerable
 		}
 		if (trim($value) !== $value) {
 			$valid = 'Please remove any leading or trailing spaces.';
+		}
+		return $valid;
+	}
+
+	/**
+	 * @psalm-param boolean | string $valid
+	 * @psalm-param mixed $value
+	 * @psalm-param array<mixed> $_field
+	 * @psalm-param string $_input_name
+	 * @return boolean | string
+	 */
+	public function validateDigitsOnly($valid, $value, $_field, $_input_name)
+	{
+		if ($valid !== true) {
+			return $valid;
+		}
+		if ($value === '' || $value === null) {
+			return $valid;
+		}
+		if (!ctype_digit((string) $value)) {
+			$valid = 'The LinkedIn Partner ID should contain only digits.';
 		}
 		return $valid;
 	}
@@ -245,6 +268,25 @@ final class Options implements \Dxw\Iguana\Registerable
 					'name' => 'hotjar_id',
 					'type' => 'text',
 					'instructions' => '',
+					'required' => 0,
+					'conditional_logic' => 0,
+					'wrapper' => [
+						'width' => '',
+						'class' => '',
+						'id' => '',
+					],
+					'default_value' => '',
+					'placeholder' => '0000000',
+					'prepend' => '',
+					'append' => '',
+					'maxlength' => '',
+				],
+				[
+					'key' => 'field_linkedin_partner_id',
+					'label' => 'LinkedIn Insight Tag Partner ID',
+					'name' => 'linkedin_partner_id',
+					'type' => 'text',
+					'instructions' => 'The LinkedIn Insight Tag is only loaded when the visitor accepts Marketing cookies. You can find your Partner ID in LinkedIn Campaign Manager under Signals manager > Insight Tag.',
 					'required' => 0,
 					'conditional_logic' => 0,
 					'wrapper' => [

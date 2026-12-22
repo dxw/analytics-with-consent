@@ -5,6 +5,11 @@ namespace AnalyticsWithConsent;
 /** @api */
 final class Scripts implements \Dxw\Iguana\Registerable
 {
+	/**
+	 * First-party cookies set by the LinkedIn Insight Tag, removed by Civic on revoke
+	 */
+	private const LINKEDIN_COOKIES = ['li_fat_id', 'li_giant', 'ln_or', 'li_adsid', '_guid'];
+
 	#[\Override]
 	public function register(): void
 	{
@@ -35,6 +40,7 @@ final class Scripts implements \Dxw\Iguana\Registerable
 		$ga4Id = trim(get_field('ga_4_id', 'option') ?? '');
 		$gtmId = trim(get_field('google_analytics_gtm', 'option') ?? '');
 		$hotjarId = trim(get_field('hotjar_id', 'option') ?? '');
+		$linkedinPartnerId = trim(get_field('linkedin_partner_id', 'option') ?? '');
 		if ($apiKey && $productType) {
 			wp_enqueue_script('civicCookieControl', 'https://cc.cdn.civiccomputing.com/9/cookieControl-9.x.min.js');
 			wp_enqueue_script('civicCookieControlDefaultAnalytics', plugins_url('/assets/js/analytics.js', dirname(__FILE__)), ['civicCookieControl']);
@@ -42,10 +48,11 @@ final class Scripts implements \Dxw\Iguana\Registerable
 				'googleAnalyticsId' => $googleAnalyticsId,
 				'ga4Id' => $ga4Id,
 				'gtmId' => $gtmId,
-				'hjid' 	=> $hotjarId
+				'hjid' 	=> $hotjarId,
+				'linkedinPartnerId' => $linkedinPartnerId
 			]);
 			wp_enqueue_script('civicCookieControlConfig', plugins_url('/assets/js/config.js', dirname(__FILE__)), ['civicCookieControl', 'civicCookieControlDefaultAnalytics']);
-			wp_localize_script('civicCookieControlConfig', 'cookieControlConfig', $this->defaultConfig());
+			wp_localize_script('civicCookieControlConfig', 'cookieControlConfig', $this->defaultConfig($linkedinPartnerId));
 		}
 	}
 
@@ -115,7 +122,10 @@ final class Scripts implements \Dxw\Iguana\Registerable
 		}
 	}
 
-	private function defaultConfig(): array
+	/**
+	 * @return array<array-key, mixed>
+	 */
+	private function defaultConfig(string $linkedinPartnerId): array
 	{
 		if (!function_exists('get_field')) {
 			return [];
@@ -131,12 +141,20 @@ final class Scripts implements \Dxw\Iguana\Registerable
 				'onRevoke' => "analyticsWithConsent.gaRevoke"
 			]
 		];
-		if (get_field('gtm_marketing_consent', 'option')) {
+		$marketingCookies = [];
+		$gtmMarketingConsent = (bool) get_field('gtm_marketing_consent', 'option');
+		if ($gtmMarketingConsent) {
+			$marketingCookies = explode(',', trim(esc_js((string) get_field('gtm_marketing_cookies', 'option'))));
+		}
+		if ($linkedinPartnerId !== '') {
+			$marketingCookies = array_merge($marketingCookies, self::LINKEDIN_COOKIES);
+		}
+		if ($gtmMarketingConsent || $linkedinPartnerId !== '') {
 			$optionalCookies[] = [
 				'name' => 'marketing',
 				'label' => 'Marketing Cookies',
 				'description' => 'Marketing cookies help us to improve the relevancy of advertising campaigns you receive from us.',
-				'cookies' => (explode(',', trim(esc_js(get_field('gtm_marketing_cookies', 'option'))))),
+				'cookies' => array_values(array_filter($marketingCookies, fn (string $cookie): bool => $cookie !== '')),
 				'onAccept' => "analyticsWithConsent.marketingAccept",
 				'onRevoke' => "analyticsWithConsent.marketingRevoke"
 			];

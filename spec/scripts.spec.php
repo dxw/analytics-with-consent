@@ -64,75 +64,163 @@ describe(Scripts::class, function () {
 				});
 			});
 			context('and Civic Product Type is set', function () {
-				context('but marketing scripts are not on', function () {
-					it('enqueues the Civic Cookie Control script and the config and analytics scripts, and injects our settings, with the option to filter them', function () {
-						allow('function_exists')->toBeCalled()->andReturn(true);
-						allow('get_field')->toBeCalled()->andReturn('an_api_key', 'a_product_type', 'a_ga_id', 'a_ga4_id', 'a_gtm_id', 'a_hjid', false, 'an_api_key', 'a_product_type');
-						expect('get_field')->toBeCalled()->times(2)->with('civic_cookie_control_api_key', 'option');
-						expect('get_field')->toBeCalled()->times(2)->with('civic_cookie_control_product_type', 'option');
-						expect('get_field')->toBeCalled()->once()->with('google_analytics_id', 'option');
-						expect('get_field')->toBeCalled()->once()->with('ga_4_id', 'option');
-						expect('get_field')->toBeCalled()->once()->with('google_analytics_gtm', 'option');
-						allow('wp_enqueue_script')->toBeCalled();
-						expect('wp_enqueue_script')->toBeCalled()->once()->with('civicCookieControl', 'https://cc.cdn.civiccomputing.com/9/cookieControl-9.x.min.js');
-						allow('dirname')->toBeCalled()->andReturn('/path/to/this/plugin');
-						allow('plugins_url')->toBeCalled()->andReturn('http://path/to/this/plugin/assets/js/analytics.js', 'http://path/to/this/plugin/assets/js/config.js');
-						expect('plugins_url')->toBeCalled()->once()->with('/assets/js/analytics.js', '/path/to/this/plugin');
-						expect('wp_enqueue_script')->toBeCalled()->once()->with('civicCookieControlDefaultAnalytics', 'http://path/to/this/plugin/assets/js/analytics.js', ['civicCookieControl']);
-						expect('plugins_url')->toBeCalled()->once()->with('/assets/js/config.js', '/path/to/this/plugin');
-						expect('wp_enqueue_script')->toBeCalled()->once()->with('civicCookieControlConfig', 'http://path/to/this/plugin/assets/js/config.js', ['civicCookieControl', 'civicCookieControlDefaultAnalytics']);
-						allow('wp_localize_script')->toBeCalled();
-						expect('wp_localize_script')->toBeCalled()->once()->with('civicCookieControlDefaultAnalytics', 'cookieControlDefaultAnalytics', [
-							'googleAnalyticsId' => 'a_ga_id',
-							'ga4Id' => 'a_ga4_id',
-							'gtmId' => 'a_gtm_id',
-							'hjid' => 'a_hjid'
-						]);
-						allow('apply_filters')->toBeCalled()->andRun(function ($filterName, $filteredData) {
-							return $filteredData;
-						});
-						expect('apply_filters')->toBeCalled()->once()->with('awc_civic_cookie_control_config', \Kahlan\Arg::toBeAn('array'));
-						expect('wp_localize_script')->toBeCalled()->once()->with('civicCookieControlConfig', 'cookieControlConfig', \Kahlan\Arg::toBeAn('array'));
+				beforeEach(function () {
+					$this->fields = [
+						'civic_cookie_control_api_key' => 'an_api_key',
+						'civic_cookie_control_product_type' => 'a_product_type',
+						'google_analytics_id' => 'a_ga_id',
+						'ga_4_id' => 'a_ga4_id',
+						'google_analytics_gtm' => 'a_gtm_id',
+						'hotjar_id' => 'a_hjid',
+						'linkedin_partner_id' => '',
+						'gtm_marketing_consent' => false,
+						'gtm_marketing_cookies' => '',
+						'third_party_media_embed_consent' => false,
+					];
+					$this->localized = new \ArrayObject();
+					allow('function_exists')->toBeCalled()->andReturn(true);
+					allow('get_field')->toBeCalled()->andRun(function ($name) {
+						return $this->fields[$name] ?? null;
+					});
+					allow('esc_js')->toBeCalled()->andRun(function ($input) {
+						return $input;
+					});
+					allow('wp_enqueue_script')->toBeCalled();
+					allow('dirname')->toBeCalled()->andReturn('/path/to/this/plugin');
+					allow('plugins_url')->toBeCalled()->andRun(function ($path) {
+						return 'http://path/to/this/plugin' . $path;
+					});
+					allow('wp_localize_script')->toBeCalled()->andRun(function ($_handle, $objectName, $data) {
+						$this->localized[$objectName] = $data;
+					});
+					allow('apply_filters')->toBeCalled()->andRun(function ($filterName, $filteredData) {
+						return $filteredData;
+					});
+					$this->marketingCategories = function (): array {
+						return array_values(array_filter($this->localized['cookieControlConfig']['optionalCookies'], function ($category) {
+							return $category['name'] === 'marketing';
+						}));
+					};
+				});
+
+				it('enqueues the Civic Cookie Control script and the config and analytics scripts, and injects our settings, with the option to filter them', function () {
+					expect('wp_enqueue_script')->toBeCalled()->once()->with('civicCookieControl', 'https://cc.cdn.civiccomputing.com/9/cookieControl-9.x.min.js');
+					expect('plugins_url')->toBeCalled()->once()->with('/assets/js/analytics.js', '/path/to/this/plugin');
+					expect('wp_enqueue_script')->toBeCalled()->once()->with('civicCookieControlDefaultAnalytics', 'http://path/to/this/plugin/assets/js/analytics.js', ['civicCookieControl']);
+					expect('plugins_url')->toBeCalled()->once()->with('/assets/js/config.js', '/path/to/this/plugin');
+					expect('wp_enqueue_script')->toBeCalled()->once()->with('civicCookieControlConfig', 'http://path/to/this/plugin/assets/js/config.js', ['civicCookieControl', 'civicCookieControlDefaultAnalytics']);
+					expect('wp_localize_script')->toBeCalled()->once()->with('civicCookieControlDefaultAnalytics', 'cookieControlDefaultAnalytics', [
+						'googleAnalyticsId' => 'a_ga_id',
+						'ga4Id' => 'a_ga4_id',
+						'gtmId' => 'a_gtm_id',
+						'hjid' => 'a_hjid',
+						'linkedinPartnerId' => ''
+					]);
+					expect('apply_filters')->toBeCalled()->once()->with('awc_civic_cookie_control_config', \Kahlan\Arg::toBeAn('array'));
+					expect('wp_localize_script')->toBeCalled()->once()->with('civicCookieControlConfig', 'cookieControlConfig', \Kahlan\Arg::toBeAn('array'));
+
+					$this->scripts->enqueueScripts();
+				});
+
+				context('but marketing scripts are not on and there is no LinkedIn Partner ID', function () {
+					it('does not add the marketing optional cookies', function () {
 						$this->scripts->enqueueScripts();
+
+						expect($this->localized['cookieControlDefaultAnalytics']['linkedinPartnerId'])->toBe('');
+						expect(($this->marketingCategories)())->toBe([]);
 					});
 				});
 
 				context('and marketing scripts are on', function () {
-					it('enqueues the Civic Cookie Control script and the config and analytics scripts, and injects our settings including the additional optional cookies, with the option to filter them', function () {
-						allow('function_exists')->toBeCalled()->andReturn(true);
-						allow('get_field')->toBeCalled()->andReturn('an_api_key', 'a_product_type', 'a_ga_id', 'a_ga4_id', 'a_gtm_id', 'a_hjid', true, 'a list of marketing cookies', 'an_api_key', 'a_product_type');
-						allow('esc_js')->toBeCalled()->andRun(function ($input) {
-							return $input;
-						});
-						expect('get_field')->toBeCalled()->times(2)->with('civic_cookie_control_api_key', 'option');
-						expect('get_field')->toBeCalled()->times(2)->with('civic_cookie_control_product_type', 'option');
-						expect('get_field')->toBeCalled()->once()->with('google_analytics_id', 'option');
-						expect('get_field')->toBeCalled()->once()->with('ga_4_id', 'option');
-						expect('get_field')->toBeCalled()->once()->with('google_analytics_gtm', 'option');
+					beforeEach(function () {
+						$this->fields['gtm_marketing_consent'] = true;
+						$this->fields['gtm_marketing_cookies'] = 'cookie_1,cookie_2';
+					});
+
+					it('adds the marketing optional cookies, with the GTM marketing cookies', function () {
 						expect('get_field')->toBeCalled()->once()->with('gtm_marketing_consent', 'option');
 						expect('get_field')->toBeCalled()->once()->with('gtm_marketing_cookies', 'option');
-						allow('wp_enqueue_script')->toBeCalled();
-						expect('wp_enqueue_script')->toBeCalled()->once()->with('civicCookieControl', 'https://cc.cdn.civiccomputing.com/9/cookieControl-9.x.min.js');
-						allow('dirname')->toBeCalled()->andReturn('/path/to/this/plugin');
-						allow('plugins_url')->toBeCalled()->andReturn('http://path/to/this/plugin/assets/js/analytics.js', 'http://path/to/this/plugin/assets/js/config.js');
-						expect('plugins_url')->toBeCalled()->once()->with('/assets/js/analytics.js', '/path/to/this/plugin');
-						expect('wp_enqueue_script')->toBeCalled()->once()->with('civicCookieControlDefaultAnalytics', 'http://path/to/this/plugin/assets/js/analytics.js', ['civicCookieControl']);
-						expect('plugins_url')->toBeCalled()->once()->with('/assets/js/config.js', '/path/to/this/plugin');
-						expect('wp_enqueue_script')->toBeCalled()->once()->with('civicCookieControlConfig', 'http://path/to/this/plugin/assets/js/config.js', ['civicCookieControl', 'civicCookieControlDefaultAnalytics']);
-						allow('wp_localize_script')->toBeCalled();
-						expect('wp_localize_script')->toBeCalled()->once()->with('civicCookieControlDefaultAnalytics', 'cookieControlDefaultAnalytics', [
-							'googleAnalyticsId' => 'a_ga_id',
-							'ga4Id' => 'a_ga4_id',
-							'gtmId' => 'a_gtm_id',
-							'hjid' => 'a_hjid'
-						]);
-						allow('apply_filters')->toBeCalled()->andRun(function ($filterName, $filteredData) {
-							return $filteredData;
-						});
-						expect('apply_filters')->toBeCalled()->once()->with('awc_civic_cookie_control_config', \Kahlan\Arg::toBeAn('array'));
-						expect('wp_localize_script')->toBeCalled()->once()->with('civicCookieControlConfig', 'cookieControlConfig', \Kahlan\Arg::toBeAn('array'));
 
-						$result = $this->scripts->enqueueScripts();
+						$this->scripts->enqueueScripts();
+
+						expect(($this->marketingCategories)())->toBe([[
+							'name' => 'marketing',
+							'label' => 'Marketing Cookies',
+							'description' => 'Marketing cookies help us to improve the relevancy of advertising campaigns you receive from us.',
+							'cookies' => ['cookie_1', 'cookie_2'],
+							'onAccept' => 'analyticsWithConsent.marketingAccept',
+							'onRevoke' => 'analyticsWithConsent.marketingRevoke'
+						]]);
+					});
+
+					context('but no GTM marketing cookies are listed', function () {
+						it('adds the marketing optional cookies with an empty cookie list', function () {
+							$this->fields['gtm_marketing_cookies'] = null;
+
+							$this->scripts->enqueueScripts();
+
+							expect(($this->marketingCategories)()[0]['cookies'])->toBe([]);
+						});
+					});
+
+					context('and there is a LinkedIn Partner ID', function () {
+						it('adds a single marketing category, with the GTM and LinkedIn cookies', function () {
+							$this->fields['linkedin_partner_id'] = '1234567';
+
+							$this->scripts->enqueueScripts();
+
+							$marketing = ($this->marketingCategories)();
+							expect($marketing)->toHaveLength(1);
+							expect($marketing[0]['cookies'])->toBe(['cookie_1', 'cookie_2', 'li_fat_id', 'li_giant', 'ln_or', 'li_adsid', '_guid']);
+						});
+					});
+				});
+
+				context('and there is a LinkedIn Partner ID but marketing scripts are not on', function () {
+					beforeEach(function () {
+						$this->fields['linkedin_partner_id'] = '1234567';
+					});
+
+					it('passes the LinkedIn Partner ID to the analytics script', function () {
+						expect('get_field')->toBeCalled()->once()->with('linkedin_partner_id', 'option');
+
+						$this->scripts->enqueueScripts();
+
+						expect($this->localized['cookieControlDefaultAnalytics']['linkedinPartnerId'])->toBe('1234567');
+					});
+
+					it('adds the marketing optional cookies, with only the LinkedIn cookies', function () {
+						expect('get_field')->not->toBeCalled()->with('gtm_marketing_cookies', 'option');
+
+						$this->scripts->enqueueScripts();
+
+						expect(($this->marketingCategories)())->toBe([[
+							'name' => 'marketing',
+							'label' => 'Marketing Cookies',
+							'description' => 'Marketing cookies help us to improve the relevancy of advertising campaigns you receive from us.',
+							'cookies' => ['li_fat_id', 'li_giant', 'ln_or', 'li_adsid', '_guid'],
+							'onAccept' => 'analyticsWithConsent.marketingAccept',
+							'onRevoke' => 'analyticsWithConsent.marketingRevoke'
+						]]);
+					});
+
+					it('trims whitespace from the LinkedIn Partner ID', function () {
+						$this->fields['linkedin_partner_id'] = ' 1234567 ';
+
+						$this->scripts->enqueueScripts();
+
+						expect($this->localized['cookieControlDefaultAnalytics']['linkedinPartnerId'])->toBe('1234567');
+					});
+				});
+
+				context('and the LinkedIn Partner ID is only whitespace', function () {
+					it('treats it as not set', function () {
+						$this->fields['linkedin_partner_id'] = '   ';
+
+						$this->scripts->enqueueScripts();
+
+						expect($this->localized['cookieControlDefaultAnalytics']['linkedinPartnerId'])->toBe('');
+						expect(($this->marketingCategories)())->toBe([]);
 					});
 				});
 			});
