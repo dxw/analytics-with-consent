@@ -90,6 +90,8 @@ var analyticsWithConsent = {
     // End LinkedIn Insight Tag
   },
   marketingRevoke: function () {
+    // Note: once loaded, the LinkedIn Insight Tag cannot be unloaded until the
+    // next page view. Civic Cookie Control removes its first-party cookies.
     gtag('consent', 'update', {
       'ad_storage' : 'denied'
     });
