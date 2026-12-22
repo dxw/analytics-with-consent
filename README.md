@@ -29,6 +29,8 @@ You will need:
 
 Note: GTM should only be used for embedding Google Analytics, because the cookie consent mechanism will not cover other scripts that could be embedded via GTM.
 
+Optionally, you can also add a [LinkedIn Insight Tag](https://www.linkedin.com/help/lms/answer/65513) Partner ID (digits only), which you can find in LinkedIn Campaign Manager under Signals manager > Insight Tag. The Insight Tag is only loaded once the user accepts Marketing cookies, and the Marketing cookies option is shown whenever a Partner ID is set. LinkedIn's `<noscript>` tracking pixel is deliberately not included, because it would load without the user's consent.
+
 Activate the plugin, and add the relevant info to the plugin's settings page under Settings > Analytics with Consent.
 
 On a multisite, this will need to be done on a per-subsite basis.
