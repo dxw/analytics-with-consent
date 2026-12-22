@@ -70,6 +70,24 @@ var analyticsWithConsent = {
     gtag('consent', 'update', {
       'ad_storage' : 'granted'
     });
+
+    // LinkedIn Insight Tag
+    if (cookieControlDefaultAnalytics.linkedinPartnerId !== '') {
+      window._linkedin_partner_id = cookieControlDefaultAnalytics.linkedinPartnerId;
+      window._linkedin_data_partner_ids = window._linkedin_data_partner_ids || [];
+      if (window._linkedin_data_partner_ids.indexOf(window._linkedin_partner_id) === -1) {
+        window._linkedin_data_partner_ids.push(window._linkedin_partner_id);
+        (function(l) {
+          if (!l){window.lintrk = function(a,b){window.lintrk.q.push([a,b])};
+          window.lintrk.q=[]}
+          var s = document.getElementsByTagName("script")[0];
+          var b = document.createElement("script");
+          b.type = "text/javascript";b.async = true;
+          b.src = "https://snap.licdn.com/li.lms-analytics/insight.min.js";
+          s.parentNode.insertBefore(b, s);})(window.lintrk);
+      }
+    }
+    // End LinkedIn Insight Tag
   },
   marketingRevoke: function () {
     gtag('consent', 'update', {
