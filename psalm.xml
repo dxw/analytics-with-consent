@@ -13,14 +13,8 @@
     <UndefinedFunction errorLevel="suppress"/>
     <UndefinedConstant errorLevel="suppress"/>
     <UndefinedClass errorLevel="suppress"/>
-    <!-- Suppress upstream complaints about docblocks -->
-    <InvalidDocblock>
-      <errorLevel type="suppress">
-        <directory name="vendor"/>
-      </errorLevel>
-    </InvalidDocblock>
   </issueHandlers>
   <plugins>
-    <pluginClass class="PsalmWordPress\Plugin" />
+    <pluginClass class="Psalm\WordPressPlugin\Plugin" />
   </plugins>
 </psalm>
