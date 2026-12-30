@@ -21,7 +21,7 @@
         "dxw/php-cs-fixer-config": "^2.0",
         "kahlan/kahlan": "^6",
         "vimeo/psalm": "^7",
-        "humanmade/psalm-plugin-wordpress": "^3"
+        "psalm/plugin-wordpress": "^4.0@beta"
     },
     "require": {
         "php": "^8.3",

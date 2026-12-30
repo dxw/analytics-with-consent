@@ -5,9 +5,6 @@ namespace AnalyticsWithConsent;
 /** @api */
 final class Options implements \Dxw\Iguana\Registerable
 {
-	/**
-	 * @psalm-suppress HookNotFound
-	 */
 	#[\Override]
 	public function register(): void
 	{
